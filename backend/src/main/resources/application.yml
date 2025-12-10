@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: agentpay-hub-x402
+  datasource:
+    url: jdbc:h2:mem:agentpay;DB_CLOSE_DELAY=-1
+    driverClassName: org.h2.Driver
+    username: sa
+    password: sa
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+  main:
+    allow-bean-definition-overriding: true
+
+logging:
+  level:
+    root: INFO
+    com.agentpayhub: DEBUG
+
+agentpay:
+  rpcUrl: ${CRONOS_RPC_URL:https://evm-t3.cronos.org}
+  routerAddress: ${AGENTPAY_ROUTER_ADDRESS:0x0000000000000000000000000000000000000000}
+  providerRegistryAddress: ${AGENTPAY_REGISTRY_ADDRESS:0x0000000000000000000000000000000000000000}
+  subscriptionManagerAddress: ${AGENTPAY_SUBSCRIPTION_ADDRESS:0x0000000000000000000000000000000000000000}
+  defaultTokenAddress: ${AGENTPAY_TOKEN_ADDRESS:0x0000000000000000000000000000000000000000}
+  chainId: ${AGENTPAY_CHAIN_ID:338}
+  indexerDelay: ${AGENTPAY_INDEXER_DELAY:15000}
