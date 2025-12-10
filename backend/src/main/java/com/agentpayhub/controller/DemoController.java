@@ -36,7 +36,7 @@ public class DemoController {
 
     @Timed(value = "agentpay.demo.sentiment", histogram = true)
     @GetMapping("/api/demo/sentiment")
-    public SentimentResponse analyze(@RequestParam String text, HttpServletRequest request) {
+    public SentimentResponse analyze(@RequestParam("text") String text, HttpServletRequest request) {
         String proof = request.getHeader("X-AgentPay-PaymentProof");
         String providerAddress = requirementFactory.getDemoProviderAddress();
         String resourceId = requirementFactory.getSentimentResourceId();
