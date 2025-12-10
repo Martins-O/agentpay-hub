@@ -1,0 +1,67 @@
+# AgentPay Hub (x402 Edition)
+
+AgentPay Hub is an AI-friendly payment orchestration layer that lets Cronos-native APIs meter access using an x402-style "Payment Required" handshake. AI agents or SDKs call an API, receive a structured 402 payload, pay on-chain through the AgentPayRouter smart contract, and retry the call with proof of settlement to unlock premium data.
+
+## Monorepo layout
+
+```
+agentpay-hub-x402/
+├── contracts/            # Solidity contracts + Foundry tests
+├── backend/              # Spring Boot gateway + indexer
+├── sdk/                  # TypeScript AgentPay client
+├── frontend/             # Next.js dApp for providers & agents
+└── docs/                 # Architecture and flow docs
+```
+
+## Quickstart
+
+1. **Contracts**
+   ```bash
+   cd contracts
+   forge test
+   forge script script/DeployAll.s.sol:DeployAll --rpc-url $CRONOS_RPC_URL --broadcast
+   ```
+   Capture the `ProviderRegistry`, `AgentPayRouter`, and `SubscriptionManager` addresses.
+
+2. **Backend**
+   ```bash
+   cd backend
+   export AGENTPAY_ROUTER_ADDRESS=0x...
+   export AGENTPAY_REGISTRY_ADDRESS=0x...
+   export AGENTPAY_SUBSCRIPTION_ADDRESS=0x...
+   export AGENTPAY_TOKEN_ADDRESS=0x...
+   mvn spring-boot:run
+   ```
+   The REST API exposes provider CRUD, `/api/demo/sentiment`, and payment/subscription feeds.
+
+3. **SDK**
+   ```bash
+   cd sdk
+   npm install
+   npm run build
+   # import { AgentPayClient } from '@agentpay-hub/sdk';
+   ```
+
+4. **Frontend**
+   ```bash
+   cd frontend
+   npm install
+   export NEXT_PUBLIC_BACKEND_URL=http://localhost:8080
+   export NEXT_PUBLIC_ROUTER_ADDRESS=0x...
+   export NEXT_PUBLIC_PROVIDER_ADDRESS=0x...
+   export NEXT_PUBLIC_TOKEN_ADDRESS=0x...
+   npm run dev
+   ```
+   Navigate to `/provider` to sync metadata and `/agent` to drive the SDK-enabled flow.
+
+## Demo flow
+
+1. Deploy contracts and fund provider wallet with the accepted ERC-20 token.
+2. Run Spring Boot backend configured with contract addresses.
+3. Provider signs in on the dApp, fills token/pricing metadata, and optionally hits the backend API to persist.
+4. Agent visits `/agent`, enters a sentiment prompt, and clicks **Run via AgentPay**.
+5. SDK calls `/api/demo/sentiment` → receives an x402 response detailing provider, resourceId, amount, token, router, chainId.
+6. SDK invokes `AgentPayRouter.payForResource`, waits for confirmation, and retries the API with `X-AgentPay-PaymentProof: <txHash>` to receive the sentiment payload.
+7. Backend verifies the tx via Web3j, caches proofs, and returns the sentiment result while indexer persists the payment for dashboards.
+
+See `docs/architecture.md` and `docs/x402-flow.md` for detailed diagrams and payload descriptions.
