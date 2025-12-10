@@ -7,6 +7,8 @@ import com.agentpayhub.model.ProviderEntity;
 import com.agentpayhub.model.ProviderRequest;
 import com.agentpayhub.repository.ProviderRepository;
 import com.agentpayhub.service.ProviderService;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,11 +21,13 @@ class ProviderServiceTest {
     private ProviderRepository repository;
 
     private ProviderService service;
+    private Cache<String, ProviderEntity> cache;
 
     @BeforeEach
     void setup() {
         MockitoAnnotations.openMocks(this);
-        service = new ProviderService(repository);
+        cache = Caffeine.newBuilder().build();
+        service = new ProviderService(repository, cache);
     }
 
     @Test

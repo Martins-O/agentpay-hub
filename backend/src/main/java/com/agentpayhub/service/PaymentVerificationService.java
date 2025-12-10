@@ -4,13 +4,20 @@ import com.agentpayhub.config.AgentPayProperties;
 import com.agentpayhub.model.PaymentRecord;
 import com.agentpayhub.model.PaymentRequirementResponse;
 import com.agentpayhub.repository.PaymentRecordRepository;
+import com.github.benmanes.caffeine.cache.Cache;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.decorators.Decorators;
+import io.github.resilience4j.retry.Retry;
+import io.github.resilience4j.retry.RetryConfig;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import java.io.IOException;
 import java.math.BigInteger;
-import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.util.Map;
+import java.time.Duration;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.web3j.abi.EventEncoder;
@@ -22,11 +29,8 @@ import org.web3j.abi.datatypes.Type;
 import org.web3j.abi.datatypes.generated.Bytes32;
 import org.web3j.abi.datatypes.generated.Uint256;
 import org.web3j.protocol.Web3j;
-import org.web3j.protocol.core.DefaultBlockParameterName;
-import org.web3j.protocol.core.methods.request.EthFilter;
 import org.web3j.protocol.core.methods.response.Log;
 import org.web3j.protocol.core.methods.response.TransactionReceipt;
-import org.web3j.utils.Numeric;
 
 @Service
 public class PaymentVerificationService {
@@ -46,37 +50,70 @@ public class PaymentVerificationService {
     private final AgentPayProperties properties;
     private final PaymentRecordRepository paymentRepository;
     private final PaymentRequirementFactory requirementFactory;
-    private final Map<String, Instant> verifiedProofs = new ConcurrentHashMap<>();
+    private final Cache<String, Boolean> paymentProofCache;
+    private final Executor verificationExecutor;
+    private final Retry rpcRetry;
+    private final CircuitBreaker circuitBreaker;
+    private final Timer verificationTimer;
+    private final Counter verificationSuccess;
+    private final Counter verificationFailure;
 
     public PaymentVerificationService(
             Web3j web3j,
             AgentPayProperties properties,
             PaymentRecordRepository paymentRepository,
-            PaymentRequirementFactory requirementFactory) {
+            PaymentRequirementFactory requirementFactory,
+            Cache<String, Boolean> paymentProofCache,
+            Executor verificationExecutor,
+            MeterRegistry meterRegistry) {
         this.web3j = web3j;
         this.properties = properties;
         this.paymentRepository = paymentRepository;
         this.requirementFactory = requirementFactory;
+        this.paymentProofCache = paymentProofCache;
+        this.verificationExecutor = verificationExecutor;
+        this.rpcRetry = Retry.of(
+                "web3-retry",
+                RetryConfig.custom()
+                        .maxAttempts(properties.getRpcRetry().getMaxAttempts())
+                        .waitDuration(Duration.ofMillis(properties.getRpcRetry().getBackoffMs()))
+                        .retryExceptions(IOException.class)
+                        .build());
+        this.circuitBreaker = CircuitBreaker.ofDefaults("web3-receipt");
+        this.verificationTimer = meterRegistry.timer("agentpay.payment.verification.latency");
+        this.verificationSuccess = meterRegistry.counter("agentpay.payment.verification.success");
+        this.verificationFailure = meterRegistry.counter("agentpay.payment.verification.failure");
     }
 
     public void validateOrThrow(String txHash, String providerAddress, String resourceId) {
         if (!StringUtils.hasText(txHash)) {
             throw paymentRequired(providerAddress, resourceId);
         }
-        if (Boolean.TRUE.equals(verifiedProofs.containsKey(txHash))) {
+        if (Boolean.TRUE.equals(paymentProofCache.getIfPresent(txHash))) {
+            verificationSuccess.increment();
             return;
         }
-        boolean valid = verifyOnChain(txHash, providerAddress, resourceId);
+        CompletableFuture<Boolean> future =
+                CompletableFuture.supplyAsync(() -> verifyOnChain(txHash, providerAddress, resourceId), verificationExecutor);
+        boolean valid = future.join();
         if (!valid) {
             throw paymentRequired(providerAddress, resourceId);
         }
-        verifiedProofs.put(txHash, Instant.now());
+        paymentProofCache.put(txHash, Boolean.TRUE);
+        verificationSuccess.increment();
     }
 
     private boolean verifyOnChain(String txHash, String providerAddress, String resourceId) {
+        Timer.Sample sample = Timer.start();
+        boolean result = false;
         try {
-            Optional<TransactionReceipt> receiptOpt = web3j.ethGetTransactionReceipt(txHash).send().getTransactionReceipt();
+            Optional<TransactionReceipt> receiptOpt = Decorators
+                    .ofSupplier(() -> fetchReceipt(txHash))
+                    .withRetry(rpcRetry)
+                    .withCircuitBreaker(circuitBreaker)
+                    .get();
             if (receiptOpt.isEmpty()) {
+                verificationFailure.increment();
                 return false;
             }
             TransactionReceipt receipt = receiptOpt.get();
@@ -103,13 +140,24 @@ public class PaymentVerificationService {
                     Uint256 amount = (Uint256) decoded.get(0);
                     Address token = (Address) decoded.get(1);
                     persistPayment(providerAddress, log.getTopics().get(2), resourceId, amount.getValue(), token.toString(), txHash);
-                    return true;
+                    result = true;
+                    break;
                 }
             }
-        } catch (IOException e) {
+            if (!result) {
+                verificationFailure.increment();
+            }
+            return result;
+        } catch (Exception e) {
+            verificationFailure.increment();
             return false;
+        } finally {
+            sample.stop(verificationTimer);
         }
-        return false;
+    }
+
+    private Optional<TransactionReceipt> fetchReceipt(String txHash) throws IOException {
+        return web3j.ethGetTransactionReceipt(txHash).send().getTransactionReceipt();
     }
 
     private void persistPayment(

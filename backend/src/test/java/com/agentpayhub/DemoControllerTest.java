@@ -7,6 +7,7 @@ import com.agentpayhub.controller.DemoController;
 import com.agentpayhub.model.PaymentRequirementResponse;
 import com.agentpayhub.service.PaymentRequirementFactory;
 import com.agentpayhub.service.PaymentVerificationService;
+import com.agentpayhub.service.RateLimitService;
 import com.agentpayhub.service.SentimentService;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,12 +30,16 @@ class DemoControllerTest {
     @Mock
     private PaymentRequirementFactory requirementFactory;
 
+    @Mock
+    private RateLimitService rateLimitService;
+
     private MockMvc mockMvc;
 
     @BeforeEach
     void setup() {
         MockitoAnnotations.openMocks(this);
-        DemoController controller = new DemoController(sentimentService, paymentVerificationService, requirementFactory);
+        DemoController controller =
+                new DemoController(sentimentService, paymentVerificationService, requirementFactory, rateLimitService);
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(controller)
                 .build();

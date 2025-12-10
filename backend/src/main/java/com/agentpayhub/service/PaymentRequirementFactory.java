@@ -2,9 +2,10 @@ package com.agentpayhub.service;
 
 import com.agentpayhub.config.AgentPayProperties;
 import com.agentpayhub.model.PaymentRequirementResponse;
+import com.agentpayhub.model.ProviderEntity;
 import com.agentpayhub.repository.ProviderRepository;
 import java.math.BigInteger;
-import java.nio.charset.StandardCharsets;
+
 import org.springframework.stereotype.Component;
 import org.web3j.crypto.Hash;
 
@@ -34,7 +35,7 @@ public class PaymentRequirementFactory {
     public String getDemoProviderAddress() {
         return providerRepository.findAll().stream()
                 .findFirst()
-                .map(provider -> provider.getProviderAddress())
+                .map(ProviderEntity::getProviderAddress)
                 .orElse("0x0000000000000000000000000000000000000000");
     }
 

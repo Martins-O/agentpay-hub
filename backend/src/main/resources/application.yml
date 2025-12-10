@@ -6,6 +6,8 @@ spring:
     driverClassName: org.h2.Driver
     username: sa
     password: sa
+    hikari:
+      maximum-pool-size: 10
   jpa:
     hibernate:
       ddl-auto: update
@@ -20,6 +22,15 @@ logging:
     root: INFO
     com.agentpayhub: DEBUG
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    tags:
+      application: agentpay-hub-x402
+
 agentpay:
   rpcUrl: ${CRONOS_RPC_URL:https://evm-t3.cronos.org}
   routerAddress: ${AGENTPAY_ROUTER_ADDRESS:0x0000000000000000000000000000000000000000}
@@ -28,3 +39,15 @@ agentpay:
   defaultTokenAddress: ${AGENTPAY_TOKEN_ADDRESS:0x0000000000000000000000000000000000000000}
   chainId: ${AGENTPAY_CHAIN_ID:338}
   indexerDelay: ${AGENTPAY_INDEXER_DELAY:15000}
+  verificationPoolSize: ${AGENTPAY_VERIFICATION_POOL:8}
+  cache:
+    providerTtlSeconds: ${AGENTPAY_PROVIDER_CACHE_TTL:60}
+    proofTtlSeconds: ${AGENTPAY_PROOF_CACHE_TTL:180}
+    providerCacheSize: ${AGENTPAY_PROVIDER_CACHE_SIZE:1000}
+    proofCacheSize: ${AGENTPAY_PROOF_CACHE_SIZE:5000}
+  rateLimit:
+    sentimentPerSecond: ${AGENTPAY_SENTIMENT_RPS:5}
+    providerPerMinute: ${AGENTPAY_PROVIDER_RPM:60}
+  rpcRetry:
+    maxAttempts: ${AGENTPAY_RPC_ATTEMPTS:3}
+    backoffMs: ${AGENTPAY_RPC_BACKOFF_MS:200}

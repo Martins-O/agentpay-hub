@@ -3,3 +3,5 @@ contracts/out/
 .idea/
 node_modules/
 target/
+frontend/.next/
+frontend/package-lock.json
