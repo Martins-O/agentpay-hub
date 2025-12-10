@@ -1,0 +1,20 @@
+{
+  "name": "agentpay-hub-sdk",
+  "version": "0.1.0",
+  "description": "TypeScript SDK for AgentPay Hub x402 payments",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "tsc --noEmit",
+    "test": "node ./examples/demo.js"
+  },
+  "dependencies": {
+    "cross-fetch": "^4.0.0",
+    "ethers": "^6.10.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5"
+  },
+  "license": "MIT"
+}
