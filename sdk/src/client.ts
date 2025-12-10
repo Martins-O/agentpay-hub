@@ -98,9 +98,15 @@ export class AgentPayClient {
 
   private async executePayment(payload: PaymentChallengePayload): Promise<string> {
     const result = await this.guardBreaker(async () => {
-      const tx = await this.router
-        .connect(this.config.signer)
-        .payForResource(payload.providerAddress, payload.resourceId, BigInt(payload.requiredAmount), payload.tokenAddress);
+      const router = this.router.connect(this.config.signer) as unknown as {
+        payForResource: (provider: string, resourceId: string, amount: bigint, token: string) => Promise<any>;
+      };
+      const tx = await router.payForResource(
+        payload.providerAddress,
+        payload.resourceId,
+        BigInt(payload.requiredAmount),
+        payload.tokenAddress
+      );
       const receipt = await tx.wait();
       return receipt.hash ?? receipt.transactionHash;
     });
