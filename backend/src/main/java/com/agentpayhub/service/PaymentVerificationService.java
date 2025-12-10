@@ -6,7 +6,7 @@ import com.agentpayhub.model.PaymentRequirementResponse;
 import com.agentpayhub.repository.PaymentRecordRepository;
 import com.github.benmanes.caffeine.cache.Cache;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
-import io.github.resilience4j.decorators.Decorators;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.retry.Retry;
 import io.github.resilience4j.retry.RetryConfig;
 import io.micrometer.core.instrument.Counter;
@@ -79,7 +79,13 @@ public class PaymentVerificationService {
                         .waitDuration(Duration.ofMillis(properties.getRpcRetry().getBackoffMs()))
                         .retryExceptions(IOException.class)
                         .build());
-        this.circuitBreaker = CircuitBreaker.ofDefaults("web3-receipt");
+        this.circuitBreaker = CircuitBreaker.of(
+                "web3-receipt",
+                CircuitBreakerConfig.custom()
+                        .failureRateThreshold(50)
+                        .slidingWindowSize(10)
+                        .waitDurationInOpenState(Duration.ofSeconds(5))
+                        .build());
         this.verificationTimer = meterRegistry.timer("agentpay.payment.verification.latency");
         this.verificationSuccess = meterRegistry.counter("agentpay.payment.verification.success");
         this.verificationFailure = meterRegistry.counter("agentpay.payment.verification.failure");
@@ -107,11 +113,7 @@ public class PaymentVerificationService {
         Timer.Sample sample = Timer.start();
         boolean result = false;
         try {
-            Optional<TransactionReceipt> receiptOpt = Decorators
-                    .ofSupplier(() -> fetchReceipt(txHash))
-                    .withRetry(rpcRetry)
-                    .withCircuitBreaker(circuitBreaker)
-                    .get();
+            Optional<TransactionReceipt> receiptOpt = decorateSupplier(() -> safeFetch(txHash)).get();
             if (receiptOpt.isEmpty()) {
                 verificationFailure.increment();
                 return false;
@@ -158,6 +160,20 @@ public class PaymentVerificationService {
 
     private Optional<TransactionReceipt> fetchReceipt(String txHash) throws IOException {
         return web3j.ethGetTransactionReceipt(txHash).send().getTransactionReceipt();
+    }
+
+    private Optional<TransactionReceipt> safeFetch(String txHash) {
+        try {
+            return fetchReceipt(txHash);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private java.util.function.Supplier<Optional<TransactionReceipt>> decorateSupplier(
+            java.util.function.Supplier<Optional<TransactionReceipt>> supplier) {
+        java.util.function.Supplier<Optional<TransactionReceipt>> retrySupplier = Retry.decorateSupplier(rpcRetry, supplier);
+        return CircuitBreaker.decorateSupplier(circuitBreaker, retrySupplier);
     }
 
     private void persistPayment(
