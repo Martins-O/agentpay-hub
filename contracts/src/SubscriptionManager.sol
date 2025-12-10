@@ -10,7 +10,7 @@ import {SafeERC20} from "./libraries/SafeERC20.sol";
 contract SubscriptionManager {
     using SafeERC20 for IERC20;
 
-    ProviderRegistry public immutable registry;
+    ProviderRegistry public immutable REGISTRY;
 
     struct Plan {
         uint256 pricePerPeriod;
@@ -37,7 +37,7 @@ contract SubscriptionManager {
 
     constructor(address registryAddress) {
         require(registryAddress != address(0), "INVALID_REGISTRY");
-        registry = ProviderRegistry(registryAddress);
+        REGISTRY = ProviderRegistry(registryAddress);
     }
 
     modifier onlyProvider(address provider) {
@@ -55,7 +55,7 @@ contract SubscriptionManager {
         require(periodSeconds >= 1 days, "PERIOD_TOO_SHORT");
         require(includedCalls > 0, "INVALID_CALLS");
         require(token != address(0), "INVALID_TOKEN");
-        require(registry.isProvider(msg.sender), "UNREGISTERED");
+        require(REGISTRY.isProvider(msg.sender), "UNREGISTERED");
 
         planId = ++providerPlanCount[msg.sender];
         plans[msg.sender][planId] = Plan({

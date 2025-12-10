@@ -10,17 +10,17 @@ contract ProviderRegistry is Ownable {
         address providerAddress;
         address acceptedToken;
         uint256 basePricePerCall;
-        string metadataURI;
+        string metadataUri;
         bool exists;
     }
 
     mapping(address => Provider) private providers;
 
-    event ProviderRegistered(address indexed provider, address token, uint256 basePricePerCall, string metadataURI);
-    event ProviderUpdated(address indexed provider, address token, uint256 basePricePerCall, string metadataURI);
+    event ProviderRegistered(address indexed provider, address token, uint256 basePricePerCall, string metadataUri);
+    event ProviderUpdated(address indexed provider, address token, uint256 basePricePerCall, string metadataUri);
 
     /// @notice Register the caller as a provider with pricing metadata
-    function registerProvider(address token, uint256 basePricePerCall, string calldata metadataURI) external {
+    function registerProvider(address token, uint256 basePricePerCall, string calldata metadataUri) external {
         Provider storage record = providers[msg.sender];
         require(!record.exists, "ALREADY_REGISTERED");
         require(token != address(0), "INVALID_TOKEN");
@@ -28,22 +28,22 @@ contract ProviderRegistry is Ownable {
             providerAddress: msg.sender,
             acceptedToken: token,
             basePricePerCall: basePricePerCall,
-            metadataURI: metadataURI,
+            metadataUri: metadataUri,
             exists: true
         });
-        emit ProviderRegistered(msg.sender, token, basePricePerCall, metadataURI);
+        emit ProviderRegistered(msg.sender, token, basePricePerCall, metadataUri);
     }
 
     /// @notice Update an existing provider entry
-    function updateProvider(address token, uint256 basePricePerCall, string calldata metadataURI) external {
+    function updateProvider(address token, uint256 basePricePerCall, string calldata metadataUri) external {
         Provider storage record = providers[msg.sender];
         require(record.exists, "NOT_REGISTERED");
         if (token != address(0)) {
             record.acceptedToken = token;
         }
         record.basePricePerCall = basePricePerCall;
-        record.metadataURI = metadataURI;
-        emit ProviderUpdated(msg.sender, record.acceptedToken, basePricePerCall, metadataURI);
+        record.metadataUri = metadataUri;
+        emit ProviderUpdated(msg.sender, record.acceptedToken, basePricePerCall, metadataUri);
     }
 
     /// @notice Fetch provider metadata

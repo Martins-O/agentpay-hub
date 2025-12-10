@@ -13,7 +13,7 @@ contract AgentPayRouter is Ownable {
 
     uint256 public constant BPS_DENOMINATOR = 10_000;
 
-    ProviderRegistry public immutable registry;
+    ProviderRegistry public immutable REGISTRY;
     address public feeRecipient;
     uint256 public protocolFeeBps;
 
@@ -32,15 +32,15 @@ contract AgentPayRouter is Ownable {
 
     constructor(address registryAddress, address feeRecipient_, uint256 feeBps) {
         require(registryAddress != address(0), "INVALID_REGISTRY");
-        registry = ProviderRegistry(registryAddress);
+        REGISTRY = ProviderRegistry(registryAddress);
         feeRecipient = feeRecipient_;
         _setProtocolFee(feeBps);
     }
 
     /// @notice Pay for a provider resource identified by a resourceId hash
     function payForResource(address provider, bytes32 resourceId, uint256 amount, address token) external {
-        require(registry.isProvider(provider), "UNKNOWN_PROVIDER");
-        ProviderRegistry.Provider memory info = registry.getProvider(provider);
+        require(REGISTRY.isProvider(provider), "UNKNOWN_PROVIDER");
+        ProviderRegistry.Provider memory info = REGISTRY.getProvider(provider);
         require(info.acceptedToken == token, "TOKEN_MISMATCH");
         require(amount > 0, "ZERO_AMOUNT");
 
