@@ -8,6 +8,15 @@ public class PaymentRequirementResponse {
     private String tokenAddress;
     private String routerAddress;
     private Long chainId;
+    private String errorCode;
+
+    public String getErrorCode() {
+        return errorCode;
+    }
+
+    public void setErrorCode(String errorCode) {
+        this.errorCode = errorCode;
+    }
 
     public String getMessage() {
         return message;

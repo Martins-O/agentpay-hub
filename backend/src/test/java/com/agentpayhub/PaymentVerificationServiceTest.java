@@ -7,8 +7,10 @@ import com.agentpayhub.config.AgentPayProperties;
 import com.agentpayhub.repository.PaymentRecordRepository;
 import com.agentpayhub.service.PaymentRequirementFactory;
 import com.agentpayhub.service.PaymentVerificationService;
+import com.agentpayhub.service.PaymentVerificationService.PaymentValidationContext;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.math.BigInteger;
 import java.util.concurrent.Executor;
 import org.junit.jupiter.api.Test;
 import org.web3j.protocol.Web3j;
@@ -30,7 +32,9 @@ class PaymentVerificationServiceTest {
                 executor,
                 new SimpleMeterRegistry());
 
-        assertThatThrownBy(() -> service.validateOrThrow(null, "0xprovider", "0xresource"))
-                .isInstanceOf(PaymentVerificationService.PaymentRequiredException.class);
+        PaymentValidationContext ctx =
+                new PaymentValidationContext(null, "0xprovider", "0xresource", "0xtoken", BigInteger.ONE, null);
+        assertThatThrownBy(() -> service.validateOrThrow(ctx))
+                .isInstanceOf(PaymentVerificationService.PaymentValidationException.class);
     }
 }

@@ -20,6 +20,10 @@ interface PaymentRecord {
 }
 
 const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:8080";
+const providerAuth = process.env.NEXT_PUBLIC_PROVIDER_BASIC_AUTH;
+const baseAuthHeaders: HeadersInit | undefined = providerAuth
+  ? { Authorization: `Basic ${providerAuth}` }
+  : undefined;
 
 export default function ProviderDashboard() {
   const { address, status } = useAccount();
@@ -32,7 +36,9 @@ export default function ProviderDashboard() {
     queryKey: ["provider", address],
     queryFn: async () => {
       if (!address) return null;
-      const res = await fetch(`${backendUrl}/api/providers/${address}`);
+      const res = await fetch(`${backendUrl}/api/providers/${address}`, {
+        headers: baseAuthHeaders
+      });
       if (!res.ok) return null;
       return res.json();
     },
@@ -44,7 +50,9 @@ export default function ProviderDashboard() {
     queryKey: ["payments", address],
     queryFn: async () => {
       if (!address) return [];
-      const res = await fetch(`${backendUrl}/api/payments?provider=${address}`);
+      const res = await fetch(`${backendUrl}/api/payments?provider=${address}`, {
+        headers: baseAuthHeaders
+      });
       if (!res.ok) return [];
       return res.json();
     },
@@ -66,7 +74,7 @@ export default function ProviderDashboard() {
     };
     const resp = await fetch(`${backendUrl}/api/providers`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...baseAuthHeaders },
       body: JSON.stringify(payload)
     });
     if (resp.ok) {
@@ -140,7 +148,12 @@ export default function ProviderDashboard() {
           </div>
         ))}
         {address && (
-          <PaymentFeed backendUrl={backendUrl} provider={address} onEvent={() => queryClient.invalidateQueries({ queryKey: ["payments", address] })} />
+          <PaymentFeed
+            backendUrl={backendUrl}
+            provider={address}
+            authHeaders={baseAuthHeaders}
+            onEvent={() => queryClient.invalidateQueries({ queryKey: ["payments", address] })}
+          />
         )}
       </section>
     </div>

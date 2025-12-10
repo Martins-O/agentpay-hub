@@ -40,6 +40,7 @@ agentpay:
   chainId: ${AGENTPAY_CHAIN_ID:338}
   indexerDelay: ${AGENTPAY_INDEXER_DELAY:15000}
   verificationPoolSize: ${AGENTPAY_VERIFICATION_POOL:8}
+  defaultMinimumPaymentWei: ${AGENTPAY_MIN_PAYMENT_WEI:1000000000000000}
   cache:
     providerTtlSeconds: ${AGENTPAY_PROVIDER_CACHE_TTL:60}
     proofTtlSeconds: ${AGENTPAY_PROOF_CACHE_TTL:180}
@@ -51,3 +52,9 @@ agentpay:
   rpcRetry:
     maxAttempts: ${AGENTPAY_RPC_ATTEMPTS:3}
     backoffMs: ${AGENTPAY_RPC_BACKOFF_MS:200}
+  security:
+    providerUsername: ${AGENTPAY_PROVIDER_USERNAME:provider}
+    providerPassword: ${AGENTPAY_PROVIDER_PASSWORD:change-me}
+    allowedOrigins:
+      - ${AGENTPAY_ALLOWED_ORIGIN:http://localhost:3000}
+    minConfirmations: ${AGENTPAY_MIN_CONFIRMATIONS:1}

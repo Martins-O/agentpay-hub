@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.21;
 
-import {AgentPayRouter, BatchPaymentRequest} from "../src/AgentPayRouter.sol";
+import {AgentPayRouter} from "../src/AgentPayRouter.sol";
 import {ProviderRegistry} from "../src/ProviderRegistry.sol";
 import {IERC20} from "../src/interfaces/IERC20.sol";
 

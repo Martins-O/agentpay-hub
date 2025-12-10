@@ -3,7 +3,6 @@ pragma solidity ^0.8.21;
 
 import {ProviderRegistry} from "../src/ProviderRegistry.sol";
 import {AgentPayRouter, BatchPaymentRequest} from "../src/AgentPayRouter.sol";
-import {SubscriptionManager} from "../src/SubscriptionManager.sol";
 import {IERC20} from "../src/interfaces/IERC20.sol";
 
 contract AgentPayRouterTest {

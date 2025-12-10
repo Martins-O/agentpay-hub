@@ -17,6 +17,8 @@ public class AgentPayProperties {
     private CacheProperties cache = new CacheProperties();
     private RateLimitProperties rateLimit = new RateLimitProperties();
     private RpcRetryProperties rpcRetry = new RpcRetryProperties();
+    private SecurityProperties security = new SecurityProperties();
+    private Long defaultMinimumPaymentWei = 1_000_000_000_000_000L;
 
     public String getRpcUrl() {
         return rpcUrl;
@@ -106,6 +108,22 @@ public class AgentPayProperties {
         this.rpcRetry = rpcRetry;
     }
 
+    public SecurityProperties getSecurity() {
+        return security;
+    }
+
+    public void setSecurity(SecurityProperties security) {
+        this.security = security;
+    }
+
+    public Long getDefaultMinimumPaymentWei() {
+        return defaultMinimumPaymentWei;
+    }
+
+    public void setDefaultMinimumPaymentWei(Long defaultMinimumPaymentWei) {
+        this.defaultMinimumPaymentWei = defaultMinimumPaymentWei;
+    }
+
     public static class CacheProperties {
         private long providerTtlSeconds = 60;
         private long proofTtlSeconds = 180;
@@ -184,6 +202,45 @@ public class AgentPayProperties {
 
         public void setBackoffMs(long backoffMs) {
             this.backoffMs = backoffMs;
+        }
+    }
+
+    public static class SecurityProperties {
+        private String providerUsername = "provider";
+        private String providerPassword = "change-me";
+        private java.util.List<String> allowedOrigins = java.util.List.of("http://localhost:3000");
+        private int minConfirmations = 1;
+
+        public String getProviderUsername() {
+            return providerUsername;
+        }
+
+        public void setProviderUsername(String providerUsername) {
+            this.providerUsername = providerUsername;
+        }
+
+        public String getProviderPassword() {
+            return providerPassword;
+        }
+
+        public void setProviderPassword(String providerPassword) {
+            this.providerPassword = providerPassword;
+        }
+
+        public java.util.List<String> getAllowedOrigins() {
+            return allowedOrigins;
+        }
+
+        public void setAllowedOrigins(java.util.List<String> allowedOrigins) {
+            this.allowedOrigins = allowedOrigins;
+        }
+
+        public int getMinConfirmations() {
+            return minConfirmations;
+        }
+
+        public void setMinConfirmations(int minConfirmations) {
+            this.minConfirmations = minConfirmations;
         }
     }
 }

@@ -6,6 +6,7 @@ interface PaymentFeedProps {
   backendUrl: string;
   provider: string;
   onEvent?: () => void;
+  authHeaders?: HeadersInit;
 }
 
 interface FeedItem {
@@ -16,7 +17,7 @@ interface FeedItem {
   observedAt?: string;
 }
 
-export default function PaymentFeed({ backendUrl, provider, onEvent }: PaymentFeedProps) {
+export default function PaymentFeed({ backendUrl, provider, onEvent, authHeaders }: PaymentFeedProps) {
   const [items, setItems] = useState<FeedItem[]>([]);
   const [status, setStatus] = useState("connecting");
 
@@ -28,7 +29,9 @@ export default function PaymentFeed({ backendUrl, provider, onEvent }: PaymentFe
     const startPolling = () => {
       setStatus("polling");
       pollTimer = setInterval(async () => {
-        const res = await fetch(`${backendUrl}/api/payments?provider=${provider}`);
+        const res = await fetch(`${backendUrl}/api/payments?provider=${provider}`, {
+          headers: authHeaders
+        });
         if (res.ok) {
           const data: FeedItem[] = await res.json();
           setItems(data.slice(0, 5));

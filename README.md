@@ -26,13 +26,16 @@ agentpay-hub-x402/
 2. **Backend**
    ```bash
    cd backend
+   # copy .env.example -> .env or export vars manually
    export AGENTPAY_ROUTER_ADDRESS=0x...
    export AGENTPAY_REGISTRY_ADDRESS=0x...
    export AGENTPAY_SUBSCRIPTION_ADDRESS=0x...
    export AGENTPAY_TOKEN_ADDRESS=0x...
+   export AGENTPAY_PROVIDER_USERNAME=provider
+   export AGENTPAY_PROVIDER_PASSWORD=change-me
    mvn spring-boot:run
    ```
-   The REST API exposes provider CRUD, `/api/demo/sentiment`, and payment/subscription feeds.
+   The REST API exposes provider CRUD (HTTP basic auth), `/api/demo/sentiment`, SSE/polling feeds, and Prometheus metrics.
 
 3. **SDK**
    ```bash
@@ -51,6 +54,8 @@ agentpay-hub-x402/
    export NEXT_PUBLIC_ROUTER_ADDRESS=0x...
    export NEXT_PUBLIC_PROVIDER_ADDRESS=0x...
    export NEXT_PUBLIC_TOKEN_ADDRESS=0x...
+    # Optional: base64("provider:password") for authenticated provider calls
+    export NEXT_PUBLIC_PROVIDER_BASIC_AUTH=bXktcHJvdmlkZXI6dXBkYXRlLW1l
    npm run dev
    ```
    Navigate to `/provider` to sync metadata and `/agent` to drive the SDK-enabled flow.
@@ -63,8 +68,8 @@ agentpay-hub-x402/
 4. Agent visits `/agent`, enters a sentiment prompt, and clicks **Run via AgentPay**.
 5. SDK calls `/api/demo/sentiment` → receives an x402 response detailing provider, resourceId, amount, token, router, chainId.
 6. SDK invokes `AgentPayRouter.payForResource`, waits for confirmation, and retries the API with `X-AgentPay-PaymentProof: <txHash>` to receive the sentiment payload.
-7. Backend verifies the tx via Web3j, caches proofs, and returns the sentiment result while indexer persists the payment for dashboards.
-8. Providers observe incoming payments via the React Query dashboard and the SSE/polling feed embedded on `/provider`.
+7. Backend verifies the tx via Web3j, checks router target/function, enforces confirmation depth, caches proofs, and returns the sentiment result while indexer persists the payment for dashboards.
+8. Providers observe incoming payments via the React Query dashboard and the SSE/polling feed embedded on `/provider` (requires `NEXT_PUBLIC_PROVIDER_BASIC_AUTH`).
 
 See `docs/architecture.md` and `docs/x402-flow.md` for detailed diagrams and payload descriptions.
 

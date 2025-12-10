@@ -4,10 +4,12 @@
 
 | Method | Path | Description |
 | ------ | ---- | ----------- |
-| POST | `/api/providers` | Create or update a provider metadata record. |
-| PUT | `/api/providers/{address}` | Update provider metadata. |
-| GET | `/api/providers` | List all providers stored off-chain. |
-| GET | `/api/providers/{address}` | Retrieve a single provider by address. |
+| POST | `/api/providers` | Create or update a provider metadata record (HTTP Basic auth required). |
+| PUT | `/api/providers/{address}` | Update provider metadata (HTTP Basic auth required). |
+| GET | `/api/providers` | List all providers stored off-chain (Basic auth required). |
+| GET | `/api/providers/{address}` | Retrieve a single provider by address (Basic auth required). |
+
+> Providers authenticate with the credentials configured via `AGENTPAY_PROVIDER_USERNAME` / `AGENTPAY_PROVIDER_PASSWORD`. Frontend apps should set `NEXT_PUBLIC_PROVIDER_BASIC_AUTH` (base64 encoded `user:pass`) to call these endpoints.
 
 Request body example:
 
