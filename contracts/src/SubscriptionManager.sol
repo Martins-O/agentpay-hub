@@ -98,4 +98,9 @@ contract SubscriptionManager {
         sub.remainingCalls -= 1;
         emit SubscriptionConsumed(provider, user, sub.remainingCalls);
     }
+
+    /// @notice Return the active subscription info for a provider/user pair
+    function getSubscription(address provider, address user) external view returns (Subscription memory) {
+        return subscriptions[provider][user];
+    }
 }

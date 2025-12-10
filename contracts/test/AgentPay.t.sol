@@ -140,11 +140,11 @@ contract AgentPayTest {
         user.approveToken(IERC20(address(token)), address(subscriptionManager), 10 ether);
         user.subscribe(subscriptionManager, address(provider), planId);
 
-        SubscriptionManager.Subscription memory sub = subscriptionManager.subscriptions(address(provider), address(user));
+        SubscriptionManager.Subscription memory sub = subscriptionManager.getSubscription(address(provider), address(user));
         require(sub.remainingCalls == 10, "credit missing");
 
         user.consume(subscriptionManager, address(provider));
-        sub = subscriptionManager.subscriptions(address(provider), address(user));
+        sub = subscriptionManager.getSubscription(address(provider), address(user));
         require(sub.remainingCalls == 9, "consume failed");
     }
 }
