@@ -2,7 +2,7 @@
 pragma solidity ^0.8.21;
 
 import {ProviderRegistry} from "../src/ProviderRegistry.sol";
-import {AgentPayRouter} from "../src/AgentPayRouter.sol";
+import {AgentPayRouter, BatchPaymentRequest} from "../src/AgentPayRouter.sol";
 import {SubscriptionManager} from "../src/SubscriptionManager.sol";
 import {IERC20} from "../src/interfaces/IERC20.sol";
 
@@ -97,6 +97,7 @@ contract AgentPayTest {
     MockERC20 token;
     ProviderActor provider;
     UserActor user;
+    UserActor userTwo;
     address feeRecipient;
 
     constructor() {
@@ -104,6 +105,7 @@ contract AgentPayTest {
         token = new MockERC20();
         provider = new ProviderActor();
         user = new UserActor();
+        userTwo = new UserActor();
         feeRecipient = address(0xFEE);
         router = new AgentPayRouter(address(registry), feeRecipient, 500);
         subscriptionManager = new SubscriptionManager(address(registry));
@@ -118,6 +120,14 @@ contract AgentPayTest {
         ProviderRegistry.Provider memory info = registry.getProvider(address(provider));
         require(info.exists, "provider missing");
         require(info.acceptedToken == address(token), "token mismatch");
+    }
+
+    function testProviderFastPathCache() public {
+        _registerProvider();
+        ProviderRegistry.ProviderCache memory cache = registry.getProviderFastPath(address(provider));
+        require(cache.acceptedToken == address(token), "cache token mismatch");
+        require(cache.basePricePerCall == 1 ether, "cache price mismatch");
+        require(cache.metadataHash == keccak256(bytes("ipfs://metadata")), "cache hash mismatch");
     }
 
     function testRouterTransfersWithFee() public {
@@ -146,5 +156,39 @@ contract AgentPayTest {
         user.consume(subscriptionManager, address(provider));
         sub = subscriptionManager.getSubscription(address(provider), address(user));
         require(sub.remainingCalls == 9, "consume failed");
+    }
+
+    function testBatchPayments() public {
+        _registerProvider();
+        token.mint(address(user), 40 ether);
+        token.mint(address(userTwo), 60 ether);
+        user.approveToken(IERC20(address(token)), address(router), 40 ether);
+        userTwo.approveToken(IERC20(address(token)), address(router), 60 ether);
+
+        BatchPaymentRequest[] memory requests = new BatchPaymentRequest[](2);
+        requests[0] = BatchPaymentRequest({
+            provider: address(provider),
+            resourceId: keccak256("demo-a"),
+            amount: 10 ether,
+            token: address(token),
+            payer: address(user)
+        });
+        requests[1] = BatchPaymentRequest({
+            provider: address(provider),
+            resourceId: keccak256("demo-b"),
+            amount: 20 ether,
+            token: address(token),
+            payer: address(userTwo)
+        });
+
+        ProviderRegistry.ProviderCache[] memory hints = new ProviderRegistry.ProviderCache[](0);
+        router.batchPayForResources(hints, requests);
+
+        uint256 expectedProvider = ((10 ether) * 9500) / 10000 + ((20 ether) * 9500) / 10000;
+        uint256 expectedFee = ((10 ether) * 500) / 10000 + ((20 ether) * 500) / 10000;
+        require(token.balanceOf(address(provider)) == expectedProvider, "batch provider balance");
+        require(token.balanceOf(feeRecipient) == expectedFee, "batch fee balance");
+        require(token.balanceOf(address(user)) == 30 ether, "payer one debited");
+        require(token.balanceOf(address(userTwo)) == 40 ether, "payer two debited");
     }
 }
