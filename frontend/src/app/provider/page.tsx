@@ -1,7 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { useAccount, useConnect, useDisconnect } from "wagmi";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import PaymentFeed from "../../components/PaymentFeed";
 
 interface ProviderRecord {
   providerAddress: string;
@@ -25,19 +27,30 @@ export default function ProviderDashboard() {
   const { disconnect } = useDisconnect();
   const [form, setForm] = useState({ tokenAddress: "", basePricePerCall: "0", metadataUri: "" });
   const [message, setMessage] = useState<string | null>(null);
-  const [provider, setProvider] = useState<ProviderRecord | null>(null);
-  const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const queryClient = useQueryClient();
+  const providerQuery = useQuery<ProviderRecord | null>({
+    queryKey: ["provider", address],
+    queryFn: async () => {
+      if (!address) return null;
+      const res = await fetch(`${backendUrl}/api/providers/${address}`);
+      if (!res.ok) return null;
+      return res.json();
+    },
+    enabled: Boolean(address),
+    staleTime: 30_000
+  });
 
-  useEffect(() => {
-    if (address) {
-      fetch(`${backendUrl}/api/providers/${address}`)
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => data && setProvider(data));
-      fetch(`${backendUrl}/api/payments?provider=${address}`)
-        .then((res) => (res.ok ? res.json() : []))
-        .then((data) => setPayments(data));
-    }
-  }, [address]);
+  const paymentsQuery = useQuery<PaymentRecord[]>({
+    queryKey: ["payments", address],
+    queryFn: async () => {
+      if (!address) return [];
+      const res = await fetch(`${backendUrl}/api/payments?provider=${address}`);
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: Boolean(address),
+    refetchInterval: 15_000
+  });
 
   const onSubmit = async (evt: FormEvent) => {
     evt.preventDefault();
@@ -58,7 +71,7 @@ export default function ProviderDashboard() {
     });
     if (resp.ok) {
       setMessage("Provider saved");
-      setProvider(await resp.json());
+      await queryClient.invalidateQueries({ queryKey: ["provider", address] });
     } else {
       setMessage("Failed to sync provider");
     }
@@ -105,18 +118,20 @@ export default function ProviderDashboard() {
           <button type="submit">Sync with Gateway</button>
         </form>
         {message && <p>{message}</p>}
-        {provider && (
+        {providerQuery.data && (
           <div>
-            <p>Token: {provider.tokenAddress}</p>
-            <p>Price: {provider.basePricePerCall}</p>
-            <p>Metadata: {provider.metadataUri}</p>
+            <p>Token: {providerQuery.data.tokenAddress}</p>
+            <p>Price: {providerQuery.data.basePricePerCall}</p>
+            <p>Metadata: {providerQuery.data.metadataUri}</p>
           </div>
         )}
+        {providerQuery.isFetching && <p>Loading provider metadata...</p>}
       </section>
       <section>
         <h3>Recent Payments</h3>
-        {payments.length === 0 && <p>No payments yet.</p>}
-        {payments.map((pay) => (
+        {paymentsQuery.isLoading && <p>Loading payments...</p>}
+        {paymentsQuery.data && paymentsQuery.data.length === 0 && <p>No payments yet.</p>}
+        {paymentsQuery.data?.map((pay) => (
           <div key={pay.txHash} style={{ marginBottom: "1rem" }}>
             <p>Tx: {pay.txHash}</p>
             <p>Payer: {pay.payerAddress}</p>
@@ -124,6 +139,9 @@ export default function ProviderDashboard() {
             <p>Amount: {pay.amount}</p>
           </div>
         ))}
+        {address && (
+          <PaymentFeed backendUrl={backendUrl} provider={address} onEvent={() => queryClient.invalidateQueries({ queryKey: ["payments", address] })} />
+        )}
       </section>
     </div>
   );

@@ -2,8 +2,9 @@
 
 import { useAccount, useConnect } from "wagmi";
 import { BrowserProvider } from "ethers";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AgentPayClient, buildResourceId } from "../../../../sdk/src";
+import { useQuery } from "@tanstack/react-query";
 
 const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:8080";
 const defaultRouter = process.env.NEXT_PUBLIC_ROUTER_ADDRESS ?? "0x0000000000000000000000000000000000000000";
@@ -20,12 +21,33 @@ export default function AgentDashboard() {
   const [status, setStatus] = useState("idle");
   const [result, setResult] = useState<any>(null);
   const [txHash, setTxHash] = useState<string | null>(null);
+  const [logs, setLogs] = useState<string[]>([]);
   const [config, setConfig] = useState({
     router: defaultRouter,
     provider: defaultProvider,
     token: defaultToken,
     rpcUrl: defaultRpcUrl,
     amount: "1000000000000000"
+  });
+
+  const telemetry = useMemo(() => ({
+    beforePayment: (event: any) => setLogs((prev) => [`Paying for ${event.resourceId}`, ...prev].slice(0, 6)),
+    afterPayment: (event: any) => setLogs((prev) => [`Confirmed tx ${event.txHash}`, ...prev].slice(0, 6)),
+    paymentFailure: (event: any) => setLogs((prev) => [`Payment failed: ${event.error}`, ...prev].slice(0, 6)),
+    beforeRetry: (attempt: number) => setLogs((prev) => [`Retrying payment attempt ${attempt}`, ...prev].slice(0, 6)),
+    afterRetry: (attempt: number, success: boolean) =>
+      setLogs((prev) => [`Retry ${attempt} ${success ? "succeeded" : "scheduled"}`, ...prev].slice(0, 6))
+  }), []);
+
+  const providerInfo = useQuery({
+    queryKey: ["agent-provider", config.provider],
+    queryFn: async () => {
+      if (!config.provider) return null;
+      const res = await fetch(`${backendUrl}/api/providers/${config.provider}`);
+      if (!res.ok) return null;
+      return res.json();
+    },
+    staleTime: 30_000
   });
 
   const runSentiment = async () => {
@@ -36,13 +58,16 @@ export default function AgentDashboard() {
     setStatus("paying");
     setResult(null);
     setTxHash(null);
+    setLogs([]);
     const browserProvider = new BrowserProvider((window as any).ethereum);
     const signer = await browserProvider.getSigner();
     const client = new AgentPayClient({
       rpcUrl: config.rpcUrl,
       routerAddress: config.router,
       chainId: defaultChainId,
-      signer
+      signer,
+      telemetry,
+      autoApproveTokens: true
     });
     const url = `${backendUrl}/api/demo/sentiment?text=${encodeURIComponent(text)}`;
     const response = await client.fetchWithAgentPay(url, {
@@ -89,6 +114,9 @@ export default function AgentDashboard() {
       </section>
       <section>
         <h3>Configuration</h3>
+        {providerInfo.data && (
+          <p className="status idle">On-chain price: {providerInfo.data.basePricePerCall} wei</p>
+        )}
         <label>Router</label>
         <input value={config.router} onChange={(e) => setConfig({ ...config, router: e.target.value })} />
         <label>Provider</label>
@@ -107,6 +135,16 @@ export default function AgentDashboard() {
         {result && (
           <div style={{ marginTop: "1rem" }}>
             <pre>{JSON.stringify(result, null, 2)}</pre>
+          </div>
+        )}
+        {logs.length > 0 && (
+          <div style={{ marginTop: "1rem" }}>
+            <h4>Telemetry</h4>
+            <ul>
+              {logs.map((line, idx) => (
+                <li key={`${line}-${idx}`}>{line}</li>
+              ))}
+            </ul>
           </div>
         )}
       </section>

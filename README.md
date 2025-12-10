@@ -41,6 +41,7 @@ agentpay-hub-x402/
    npm run build
    # import { AgentPayClient } from '@agentpay-hub/sdk';
    ```
+   - Telemetry callbacks, retries, circuit breaker protections, and automatic token pre-approval are available via the client configuration.
 
 4. **Frontend**
    ```bash
@@ -63,5 +64,17 @@ agentpay-hub-x402/
 5. SDK calls `/api/demo/sentiment` → receives an x402 response detailing provider, resourceId, amount, token, router, chainId.
 6. SDK invokes `AgentPayRouter.payForResource`, waits for confirmation, and retries the API with `X-AgentPay-PaymentProof: <txHash>` to receive the sentiment payload.
 7. Backend verifies the tx via Web3j, caches proofs, and returns the sentiment result while indexer persists the payment for dashboards.
+8. Providers observe incoming payments via the React Query dashboard and the SSE/polling feed embedded on `/provider`.
 
 See `docs/architecture.md` and `docs/x402-flow.md` for detailed diagrams and payload descriptions.
+
+## Observability & load testing
+
+- Micrometer metrics and Spring Boot Actuator endpoints are exposed at `http://localhost:8080/actuator/prometheus`.
+- Rate limiting, Caffeine caches, and Resilience4j circuit breakers protect RPC requests and sentiment endpoints.
+- Run the k6 scenarios to measure throughput and validate SLOs:
+  ```bash
+  cd loadtests
+  BACKEND_URL=http://localhost:8080 k6 run k6-scenarios.js
+  ```
+  Scenarios emulate 100 concurrent agents, sustained bursts of x402 flows, and 1,000 payments across five minutes.

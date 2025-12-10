@@ -4,11 +4,14 @@ import com.agentpayhub.model.PaymentRecord;
 import com.agentpayhub.model.SubscriptionRecord;
 import com.agentpayhub.repository.PaymentRecordRepository;
 import com.agentpayhub.repository.SubscriptionRecordRepository;
+import java.time.Duration;
 import java.util.List;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import reactor.core.publisher.Flux;
 
 @RestController
 @RequestMapping("/api")
@@ -29,6 +32,14 @@ public class InsightController {
             return paymentRepository.findAll();
         }
         return paymentRepository.findByProviderAddressIgnoreCase(provider);
+    }
+
+    @GetMapping(value = "/payments/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux<PaymentRecord> streamPayments(@RequestParam(required = false) String provider) {
+        return Flux.interval(Duration.ofSeconds(5))
+                .onBackpressureDrop()
+                .flatMapIterable(tick -> findPayments(provider))
+                .limitRate(20);
     }
 
     @GetMapping("/subscriptions")

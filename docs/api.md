@@ -38,9 +38,11 @@ Request body example:
 
 - `GET /api/payments?provider=0x...` – Returns indexed on-chain payments for dashboards.
 - `GET /api/subscriptions?user=0x...` – Returns subscription metadata.
+- `GET /api/payments/stream?provider=0x...` – (optional SSE) Streams JSON payment objects in real-time. The frontend falls back to polling if the stream is unavailable.
 
 ## Headers used
 
 - `X-AgentPay-PaymentProof` – Cronos tx hash produced by the SDK.
 - `X-AgentPay-Resource` – Optional hint with resourceId hash.
 - `X-AgentPay-Provider` – Optional provider address (for backend metrics).
+- `X-Correlation-Id` – Recommended client-generated id to correlate logs, propagated through structured logging.
