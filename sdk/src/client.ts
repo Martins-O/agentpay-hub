@@ -1,4 +1,3 @@
-import fetch from "cross-fetch";
 import {
   AgentPayClientConfig,
   FetchOptions,
@@ -37,7 +36,7 @@ export class AgentPayClient {
       throw new Error("Signer is required");
     }
     this.router = getRouterContract(config.routerAddress, config.signer);
-    this.fetchImpl = config.fetchFn ?? fetch;
+    this.fetchImpl = config.fetchFn ?? resolveFetch();
     this.metadataTtl = config.metadataCacheTtlMs ?? 60_000;
     this.maxPaymentRetries = config.maxPaymentRetries ?? 3;
     this.telemetry = { ...defaultTelemetry, ...config.telemetry };
@@ -171,3 +170,10 @@ export class AgentPayClient {
 }
 
 export { buildResourceId } from "./utils";
+
+function resolveFetch(): typeof fetch {
+  if (typeof fetch !== "undefined") {
+    return fetch.bind(globalThis);
+  }
+  throw new Error("Global fetch is undefined. Pass fetchFn to AgentPayClient config.");
+}

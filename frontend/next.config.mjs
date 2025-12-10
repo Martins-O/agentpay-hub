@@ -22,7 +22,6 @@ const nextConfig = {
     ];
     config.resolve.alias = {
       ...(config.resolve.alias || {}),
-      "cross-fetch": require.resolve("cross-fetch"),
       ethers: require.resolve("ethers")
     };
     return config;
