@@ -5,6 +5,7 @@ import {ProviderRegistry} from "./ProviderRegistry.sol";
 import {IERC20} from "./interfaces/IERC20.sol";
 import {SafeERC20} from "./libraries/SafeERC20.sol";
 import {Ownable} from "./utils/Ownable.sol";
+import {ReentrancyGuard} from "./utils/ReentrancyGuard.sol";
 
 /// @notice Batch payment payload used by routers and SDKs
 struct BatchPaymentRequest {
@@ -17,7 +18,9 @@ struct BatchPaymentRequest {
 
 /// @title AgentPayRouter
 /// @notice Handles Cronos on-chain settlement for x402 style API access
-contract AgentPayRouter is Ownable {
+/// @dev Assumes ERC-20 tokens behave according to the standard and do not charge fees.
+/// Integrators should use fee-aware tokens cautiously.
+contract AgentPayRouter is Ownable, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
     uint256 public constant BPS_DENOMINATOR = 10_000;
@@ -48,7 +51,10 @@ contract AgentPayRouter is Ownable {
 
     /// @notice Pay for a provider resource identified by a resourceId hash
     /// @dev Gas snapshot (forge 0.8.21): ~46k gas with cached metadata and 5% fee
-    function payForResource(address provider, bytes32 resourceId, uint256 amount, address token) external {
+    function payForResource(address provider, bytes32 resourceId, uint256 amount, address token)
+        external
+        nonReentrant
+    {
         _processPayment(provider, msg.sender, resourceId, amount, token);
     }
 
@@ -58,7 +64,7 @@ contract AgentPayRouter is Ownable {
     function batchPayForResources(
         ProviderRegistry.ProviderCache[] calldata hints,
         BatchPaymentRequest[] calldata requests
-    ) external {
+    ) external nonReentrant {
         uint256 length = requests.length;
         require(length > 0, "EMPTY_BATCH");
         uint256 hintLength = hints.length;
@@ -105,6 +111,7 @@ contract AgentPayRouter is Ownable {
         require(info.acceptedToken != address(0), "UNKNOWN_PROVIDER");
         require(info.acceptedToken == token, "TOKEN_MISMATCH");
         require(amount > 0, "ZERO_AMOUNT");
+        require(provider != address(0), "INVALID_PROVIDER");
         IERC20(token).safeTransferFrom(payer, address(this), amount);
         _distribute(provider, payer, resourceId, amount, token);
     }
@@ -123,6 +130,7 @@ contract AgentPayRouter is Ownable {
         require(info.acceptedToken != address(0), "UNKNOWN_PROVIDER");
         require(info.acceptedToken == token, "TOKEN_MISMATCH");
         require(amount > 0, "ZERO_AMOUNT");
+        require(provider != address(0), "INVALID_PROVIDER");
         IERC20(token).safeTransferFrom(payer, address(this), amount);
         _distribute(provider, payer, resourceId, amount, token);
     }

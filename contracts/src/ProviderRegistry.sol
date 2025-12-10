@@ -27,6 +27,7 @@ contract ProviderRegistry is Ownable {
     event ProviderCacheUpdated(address indexed provider, address token, uint96 basePricePerCall, bytes32 metadataHash);
 
     /// @notice Register the caller as a provider with pricing metadata
+    /// @dev Assumes the accepted token follows the ERC-20 standard without transferring fees.
     function registerProvider(address token, uint256 basePricePerCall, string calldata metadataUri) external {
         Provider storage record = providers[msg.sender];
         require(!record.exists, "ALREADY_REGISTERED");
