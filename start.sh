@@ -2,7 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-case "${1:-}" in
+TARGET="${1:-all}"
+
+case "$TARGET" in
   contracts)
     ( cd contracts && ./start.sh )
     ;;
@@ -26,4 +28,4 @@ case "${1:-}" in
     echo "Usage: ./start.sh [contracts|backend|sdk|frontend|all]" >&2
     exit 1
     ;;
- esac
+esac
