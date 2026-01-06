@@ -1,30 +1,29 @@
-import "../styles/globals.css";
-import type { Metadata } from "next";
-import { ReactNode } from "react";
-import Providers from "./providers";
+import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
+import './globals.css';
+import '@rainbow-me/rainbowkit/styles.css';
+import { Providers } from '../components/Providers';
+import { AppShell } from '../components/layout/AppShell';
+
+const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: "AgentPay Hub x402",
-  description: "AI-driven payments for APIs via Cronos"
+  title: 'AgentPay Hub',
+  description: 'Agentic Payment Orchestration on Cronos',
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
-    <html lang="en">
-      <body>
+    <html lang="en" className="dark">
+      <body className={inter.className}>
         <Providers>
-          <div className="app-shell">
-            <header>
-              <h1>AgentPay Hub (x402 Edition)</h1>
-              <nav>
-                <a href="/">Home</a>
-                <a href="/provider">Provider</a>
-                <a href="/agent">Agent</a>
-              </nav>
-            </header>
-            <main>{children}</main>
-            <footer>Built for Cronos PayTech Hackathon</footer>
-          </div>
+          <AppShell>
+            {children}
+          </AppShell>
         </Providers>
       </body>
     </html>
