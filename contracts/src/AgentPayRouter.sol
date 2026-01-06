@@ -2,6 +2,7 @@
 pragma solidity ^0.8.21;
 
 import {ProviderRegistry} from "./ProviderRegistry.sol";
+import {AgentBudgetManager} from "./AgentBudgetManager.sol";
 import {IERC20} from "./interfaces/IERC20.sol";
 import {SafeERC20} from "./libraries/SafeERC20.sol";
 import {Ownable} from "./utils/Ownable.sol";
@@ -26,6 +27,7 @@ contract AgentPayRouter is Ownable, ReentrancyGuard {
     uint256 public constant BPS_DENOMINATOR = 10_000;
 
     ProviderRegistry public immutable REGISTRY;
+    AgentBudgetManager public budgetManager;
     address public feeRecipient;
     uint256 public protocolFeeBps;
 
@@ -41,8 +43,13 @@ contract AgentPayRouter is Ownable, ReentrancyGuard {
 
     event FeeRecipientUpdated(address indexed newRecipient);
     event ProtocolFeeUpdated(uint256 newFeeBps);
+    event BudgetManagerUpdated(address indexed budgetManager);
 
-    constructor(address registryAddress, address feeRecipient_, uint256 feeBps) {
+    constructor(
+        address registryAddress,
+        address feeRecipient_,
+        uint256 feeBps
+    ) {
         require(registryAddress != address(0), "INVALID_REGISTRY");
         REGISTRY = ProviderRegistry(registryAddress);
         feeRecipient = feeRecipient_;
@@ -51,10 +58,12 @@ contract AgentPayRouter is Ownable, ReentrancyGuard {
 
     /// @notice Pay for a provider resource identified by a resourceId hash
     /// @dev Gas snapshot (forge 0.8.21): ~46k gas with cached metadata and 5% fee
-    function payForResource(address provider, bytes32 resourceId, uint256 amount, address token)
-        external
-        nonReentrant
-    {
+    function payForResource(
+        address provider,
+        bytes32 resourceId,
+        uint256 amount,
+        address token
+    ) external nonReentrant {
         _processPayment(provider, msg.sender, resourceId, amount, token);
     }
 
@@ -73,9 +82,22 @@ contract AgentPayRouter is Ownable, ReentrancyGuard {
             BatchPaymentRequest calldata req = requests[i];
             address payer = req.payer == address(0) ? msg.sender : req.payer;
             if (hintLength == 0) {
-                _processPayment(req.provider, payer, req.resourceId, req.amount, req.token);
+                _processPayment(
+                    req.provider,
+                    payer,
+                    req.resourceId,
+                    req.amount,
+                    req.token
+                );
             } else {
-                _processPaymentWithHint(hints[i], req.provider, payer, req.resourceId, req.amount, req.token);
+                _processPaymentWithHint(
+                    hints[i],
+                    req.provider,
+                    payer,
+                    req.resourceId,
+                    req.amount,
+                    req.token
+                );
             }
             unchecked {
                 ++i;
@@ -94,6 +116,12 @@ contract AgentPayRouter is Ownable, ReentrancyGuard {
         _setProtocolFee(newFeeBps);
     }
 
+    /// @notice Set budget manager contract (admin only)
+    function setBudgetManager(address budgetManager_) external onlyOwner {
+        budgetManager = AgentBudgetManager(budgetManager_);
+        emit BudgetManagerUpdated(budgetManager_);
+    }
+
     function _setProtocolFee(uint256 newFeeBps) internal {
         require(newFeeBps <= 1000, "FEE_TOO_HIGH");
         protocolFeeBps = newFeeBps;
@@ -107,11 +135,23 @@ contract AgentPayRouter is Ownable, ReentrancyGuard {
         uint256 amount,
         address token
     ) internal {
-        ProviderRegistry.ProviderCache memory info = REGISTRY.getProviderFastPath(provider);
+        ProviderRegistry.ProviderCache memory info = REGISTRY
+            .getProviderFastPath(provider);
         require(info.acceptedToken != address(0), "UNKNOWN_PROVIDER");
         require(info.acceptedToken == token, "TOKEN_MISMATCH");
         require(amount > 0, "ZERO_AMOUNT");
         require(provider != address(0), "INVALID_PROVIDER");
+
+        // Budget check (if manager is set)
+        if (address(budgetManager) != address(0)) {
+            bool allowed = budgetManager.checkAndRecordSpend(
+                payer,
+                amount,
+                token
+            );
+            require(allowed, "BUDGET_EXCEEDED");
+        }
+
         IERC20(token).safeTransferFrom(payer, address(this), amount);
         _distribute(provider, payer, resourceId, amount, token);
     }
@@ -124,13 +164,25 @@ contract AgentPayRouter is Ownable, ReentrancyGuard {
         uint256 amount,
         address token
     ) internal {
-        ProviderRegistry.ProviderCache memory info = hint.acceptedToken == address(0)
+        ProviderRegistry.ProviderCache memory info = hint.acceptedToken ==
+            address(0)
             ? REGISTRY.getProviderFastPath(provider)
             : hint;
         require(info.acceptedToken != address(0), "UNKNOWN_PROVIDER");
         require(info.acceptedToken == token, "TOKEN_MISMATCH");
         require(amount > 0, "ZERO_AMOUNT");
         require(provider != address(0), "INVALID_PROVIDER");
+
+        // Budget check (if manager is set)
+        if (address(budgetManager) != address(0)) {
+            bool allowed = budgetManager.checkAndRecordSpend(
+                payer,
+                amount,
+                token
+            );
+            require(allowed, "BUDGET_EXCEEDED");
+        }
+
         IERC20(token).safeTransferFrom(payer, address(this), amount);
         _distribute(provider, payer, resourceId, amount, token);
     }
@@ -148,6 +200,14 @@ contract AgentPayRouter is Ownable, ReentrancyGuard {
             IERC20(token).safeTransfer(feeRecipient, fee);
         }
         IERC20(token).safeTransfer(provider, providerAmount);
-        emit PaymentExecuted(provider, payer, resourceId, amount, token, fee, block.timestamp);
+        emit PaymentExecuted(
+            provider,
+            payer,
+            resourceId,
+            amount,
+            token,
+            fee,
+            block.timestamp
+        );
     }
 }
