@@ -30,7 +30,11 @@ contract MockERC20 {
         return true;
     }
 
-    function transferFrom(address from, address to, uint256 value) external returns (bool) {
+    function transferFrom(
+        address from,
+        address to,
+        uint256 value
+    ) external returns (bool) {
         uint256 allowed = allowance[from][msg.sender];
         require(allowed >= value, "ALLOWANCE");
         require(balanceOf[from] >= value, "BALANCE");
@@ -51,7 +55,12 @@ contract ProviderActor {
         registry.registerProvider(token, price, metadata);
     }
 
-    function update(ProviderRegistry registry, address token, uint256 price, string calldata metadata) external {
+    function update(
+        ProviderRegistry registry,
+        address token,
+        uint256 price,
+        string calldata metadata
+    ) external {
         registry.updateProvider(token, price, metadata);
     }
 
@@ -62,12 +71,25 @@ contract ProviderActor {
         uint256 calls,
         address token
     ) external returns (uint256) {
-        return manager.createPlan(price, period, calls, token);
+        return
+            manager.createPlan(
+                price,
+                0,
+                period,
+                calls,
+                token,
+                false,
+                address(0)
+            );
     }
 }
 
 contract UserActor {
-    function approveToken(IERC20 token, address spender, uint256 amount) external {
+    function approveToken(
+        IERC20 token,
+        address spender,
+        uint256 amount
+    ) external {
         token.approve(spender, amount);
     }
 
@@ -81,7 +103,11 @@ contract UserActor {
         router.payForResource(provider, resourceId, amount, token);
     }
 
-    function subscribe(SubscriptionManager manager, address provider, uint256 planId) external {
+    function subscribe(
+        SubscriptionManager manager,
+        address provider,
+        uint256 planId
+    ) external {
         manager.subscribe(provider, planId);
     }
 
@@ -117,17 +143,23 @@ contract AgentPayTest {
 
     function testRegisterProvider() public {
         _registerProvider();
-        ProviderRegistry.Provider memory info = registry.getProvider(address(provider));
+        ProviderRegistry.Provider memory info = registry.getProvider(
+            address(provider)
+        );
         require(info.exists, "provider missing");
         require(info.acceptedToken == address(token), "token mismatch");
     }
 
     function testProviderFastPathCache() public {
         _registerProvider();
-        ProviderRegistry.ProviderCache memory cache = registry.getProviderFastPath(address(provider));
+        ProviderRegistry.ProviderCache memory cache = registry
+            .getProviderFastPath(address(provider));
         require(cache.acceptedToken == address(token), "cache token mismatch");
         require(cache.basePricePerCall == 1 ether, "cache price mismatch");
-        require(cache.metadataHash == keccak256(bytes("ipfs://metadata")), "cache hash mismatch");
+        require(
+            cache.metadataHash == keccak256(bytes("ipfs://metadata")),
+            "cache hash mismatch"
+        );
     }
 
     function testRouterTransfersWithFee() public {
@@ -135,7 +167,13 @@ contract AgentPayTest {
         token.mint(address(user), 100 ether);
         user.approveToken(IERC20(address(token)), address(router), 100 ether);
         bytes32 resourceId = keccak256("demo");
-        user.pay(router, address(provider), resourceId, 20 ether, address(token));
+        user.pay(
+            router,
+            address(provider),
+            resourceId,
+            20 ether,
+            address(token)
+        );
 
         uint256 providerBalance = token.balanceOf(address(provider));
         uint256 feeBalance = token.balanceOf(feeRecipient);
@@ -145,16 +183,30 @@ contract AgentPayTest {
 
     function testSubscriptionLifecycle() public {
         _registerProvider();
-        uint256 planId = provider.createPlan(subscriptionManager, 5 ether, 30 days, 10, address(token));
+        uint256 planId = provider.createPlan(
+            subscriptionManager,
+            5 ether,
+            30 days,
+            10,
+            address(token)
+        );
         token.mint(address(user), 10 ether);
-        user.approveToken(IERC20(address(token)), address(subscriptionManager), 10 ether);
+        user.approveToken(
+            IERC20(address(token)),
+            address(subscriptionManager),
+            10 ether
+        );
         user.subscribe(subscriptionManager, address(provider), planId);
 
-        SubscriptionManager.Subscription memory sub = subscriptionManager.getSubscription(address(provider), address(user));
+        SubscriptionManager.Subscription memory sub = subscriptionManager
+            .getSubscription(address(provider), address(user));
         require(sub.remainingCalls == 10, "credit missing");
 
         user.consume(subscriptionManager, address(provider));
-        sub = subscriptionManager.getSubscription(address(provider), address(user));
+        sub = subscriptionManager.getSubscription(
+            address(provider),
+            address(user)
+        );
         require(sub.remainingCalls == 9, "consume failed");
     }
 
@@ -181,14 +233,33 @@ contract AgentPayTest {
             payer: address(userTwo)
         });
 
-        ProviderRegistry.ProviderCache[] memory hints = new ProviderRegistry.ProviderCache[](0);
+        ProviderRegistry.ProviderCache[]
+            memory hints = new ProviderRegistry.ProviderCache[](0);
         router.batchPayForResources(hints, requests);
 
-        uint256 expectedProvider = ((10 ether) * 9500) / 10000 + ((20 ether) * 9500) / 10000;
-        uint256 expectedFee = ((10 ether) * 500) / 10000 + ((20 ether) * 500) / 10000;
-        require(token.balanceOf(address(provider)) == expectedProvider, "batch provider balance");
-        require(token.balanceOf(feeRecipient) == expectedFee, "batch fee balance");
-        require(token.balanceOf(address(user)) == 30 ether, "payer one debited");
-        require(token.balanceOf(address(userTwo)) == 40 ether, "payer two debited");
+        uint256 expectedProvider = ((10 ether) * 9500) /
+            10000 +
+            ((20 ether) * 9500) /
+            10000;
+        uint256 expectedFee = ((10 ether) * 500) /
+            10000 +
+            ((20 ether) * 500) /
+            10000;
+        require(
+            token.balanceOf(address(provider)) == expectedProvider,
+            "batch provider balance"
+        );
+        require(
+            token.balanceOf(feeRecipient) == expectedFee,
+            "batch fee balance"
+        );
+        require(
+            token.balanceOf(address(user)) == 30 ether,
+            "payer one debited"
+        );
+        require(
+            token.balanceOf(address(userTwo)) == 40 ether,
+            "payer two debited"
+        );
     }
 }

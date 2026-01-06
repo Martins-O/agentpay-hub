@@ -22,11 +22,35 @@ contract SubscriptionManagerTest {
     }
 
     function testCreatePlanStoresConfig() public {
-        uint256 planId = provider.createPlan(manager, 2 ether, 30 days, 20, address(token));
+        uint256 planId = provider.createPlan(
+            manager,
+            2 ether,
+            30 days,
+            20,
+            address(token)
+        );
         require(planId == 1, "plan id increments");
-        (uint96 price, uint32 period, uint32 calls, address tokenAddr, bool active) =
-            manager.plans(address(provider), uint64(planId));
-        require(price == 2 ether && period == 30 days && calls == 20 && tokenAddr == address(token) && active, "plan data");
+        (
+            uint96 price,
+            uint96 overage,
+            uint32 period,
+            uint32 calls,
+            address tokenAddr,
+            bool active,
+            bool transferable,
+            address hook
+        ) = manager.plans(address(provider), uint64(planId));
+        require(
+            price == 2 ether &&
+                period == 30 days &&
+                calls == 20 &&
+                tokenAddr == address(token) &&
+                active,
+            "plan data"
+        );
+        require(overage == 0, "overage init");
+        require(!transferable, "transferable init");
+        require(hook == address(0), "hook init");
     }
 
     function testCreatePlanValidatesInputs() public {
@@ -48,20 +72,35 @@ contract SubscriptionManagerTest {
     }
 
     function testSubscribeAndConsume() public {
-        uint256 planId = provider.createPlan(manager, 1 ether, 30 days, 3, address(token));
+        uint256 planId = provider.createPlan(
+            manager,
+            1 ether,
+            30 days,
+            3,
+            address(token)
+        );
         token.mint(address(user), 5 ether);
         user.approveToken(IERC20(address(token)), address(manager), 5 ether);
         user.subscribe(manager, address(provider), planId);
-        SubscriptionManager.Subscription memory sub = manager.getSubscription(address(provider), address(user));
+        SubscriptionManager.Subscription memory sub = manager.getSubscription(
+            address(provider),
+            address(user)
+        );
         require(sub.remainingCalls == 3, "credits loaded");
 
-        user.consume(manager, address(provider));
+        provider.consume(manager, address(user));
         sub = manager.getSubscription(address(provider), address(user));
         require(sub.remainingCalls == 2, "decrements");
     }
 
     function testSubscribeInactivePlanReverts() public {
-        uint256 planId = provider.createPlan(manager, 1 ether, 30 days, 2, address(token));
+        uint256 planId = provider.createPlan(
+            manager,
+            1 ether,
+            30 days,
+            2,
+            address(token)
+        );
         provider.togglePlan(manager, planId, false);
         token.mint(address(user), 2 ether);
         user.approveToken(IERC20(address(token)), address(manager), 2 ether);
@@ -75,13 +114,19 @@ contract SubscriptionManagerTest {
     }
 
     function testConsumeWithoutCreditsReverts() public {
-        uint256 planId = provider.createPlan(manager, 1 ether, 30 days, 1, address(token));
+        uint256 planId = provider.createPlan(
+            manager,
+            1 ether,
+            30 days,
+            1,
+            address(token)
+        );
         token.mint(address(user), 2 ether);
         user.approveToken(IERC20(address(token)), address(manager), 2 ether);
         user.subscribe(manager, address(provider), planId);
-        user.consume(manager, address(provider));
+        provider.consume(manager, address(user));
         bool reverted = false;
-        try user.consume(manager, address(provider)) {
+        try provider.consume(manager, address(user)) {
             reverted = false;
         } catch {
             reverted = true;
@@ -114,7 +159,11 @@ contract MockERC20 {
         return true;
     }
 
-    function transferFrom(address from, address to, uint256 value) external returns (bool) {
+    function transferFrom(
+        address from,
+        address to,
+        uint256 value
+    ) external returns (bool) {
         uint256 allowed = allowance[from][msg.sender];
         require(allowed >= value, "ALLOWANCE");
         require(balanceOf[from] >= value, "BALANCE");
@@ -126,7 +175,12 @@ contract MockERC20 {
 }
 
 contract ProviderActor {
-    function register(ProviderRegistry registry, address token, uint256 price, string calldata metadata) external {
+    function register(
+        ProviderRegistry registry,
+        address token,
+        uint256 price,
+        string calldata metadata
+    ) external {
         registry.registerProvider(token, price, metadata);
     }
 
@@ -137,20 +191,45 @@ contract ProviderActor {
         uint256 calls,
         address token
     ) external returns (uint256) {
-        return manager.createPlan(price, period, calls, token);
+        return
+            manager.createPlan(
+                price,
+                0,
+                period,
+                calls,
+                token,
+                false,
+                address(0)
+            );
     }
 
-    function togglePlan(SubscriptionManager manager, uint256 planId, bool active) external {
+    function togglePlan(
+        SubscriptionManager manager,
+        uint256 planId,
+        bool active
+    ) external {
         manager.togglePlan(planId, active);
+    }
+
+    function consume(SubscriptionManager manager, address user) external {
+        manager.consumeCall(address(this), user);
     }
 }
 
 contract UserActor {
-    function approveToken(IERC20 token, address spender, uint256 amount) external {
+    function approveToken(
+        IERC20 token,
+        address spender,
+        uint256 amount
+    ) external {
         token.approve(spender, amount);
     }
 
-    function subscribe(SubscriptionManager manager, address provider, uint256 planId) external {
+    function subscribe(
+        SubscriptionManager manager,
+        address provider,
+        uint256 planId
+    ) external {
         manager.subscribe(provider, planId);
     }
 
