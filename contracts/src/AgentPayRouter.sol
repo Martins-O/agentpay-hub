@@ -31,6 +31,8 @@ contract AgentPayRouter is Ownable, ReentrancyGuard {
     address public feeRecipient;
     uint256 public protocolFeeBps;
 
+    mapping(address => bool) public authorizedBatchers;
+
     event PaymentExecuted(
         address indexed provider,
         address indexed payer,
@@ -44,6 +46,7 @@ contract AgentPayRouter is Ownable, ReentrancyGuard {
     event FeeRecipientUpdated(address indexed newRecipient);
     event ProtocolFeeUpdated(uint256 newFeeBps);
     event BudgetManagerUpdated(address indexed budgetManager);
+    event BatcherUpdated(address indexed batcher, bool active);
 
     constructor(
         address registryAddress,
@@ -81,6 +84,12 @@ contract AgentPayRouter is Ownable, ReentrancyGuard {
         for (uint256 i; i < length; ) {
             BatchPaymentRequest calldata req = requests[i];
             address payer = req.payer == address(0) ? msg.sender : req.payer;
+
+            // Security: Only allow arbitrary payer if msg.sender is authorized batcher
+            if (payer != msg.sender) {
+                require(authorizedBatchers[msg.sender], "UNAUTHORIZED_BATCHER");
+            }
+
             if (hintLength == 0) {
                 _processPayment(
                     req.provider,
@@ -120,6 +129,13 @@ contract AgentPayRouter is Ownable, ReentrancyGuard {
     function setBudgetManager(address budgetManager_) external onlyOwner {
         budgetManager = AgentBudgetManager(budgetManager_);
         emit BudgetManagerUpdated(budgetManager_);
+        emit BudgetManagerUpdated(budgetManager_);
+    }
+
+    /// @notice Set authorized batcher (admin only)
+    function setBatcher(address batcher, bool active) external onlyOwner {
+        authorizedBatchers[batcher] = active;
+        emit BatcherUpdated(batcher, active);
     }
 
     function _setProtocolFee(uint256 newFeeBps) internal {
