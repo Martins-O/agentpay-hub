@@ -82,6 +82,13 @@ contract ProviderActor {
                 address(0)
             );
     }
+
+    function consumeCall(
+        SubscriptionManager manager,
+        address user
+    ) external {
+        manager.consumeCall(address(this), user);
+    }
 }
 
 contract UserActor {
@@ -109,10 +116,6 @@ contract UserActor {
         uint256 planId
     ) external {
         manager.subscribe(provider, planId);
-    }
-
-    function consume(SubscriptionManager manager, address provider) external {
-        manager.consumeCall(provider, address(this));
     }
 }
 
@@ -202,7 +205,7 @@ contract AgentPayTest {
             .getSubscription(address(provider), address(user));
         require(sub.remainingCalls == 10, "credit missing");
 
-        user.consume(subscriptionManager, address(provider));
+        provider.consumeCall(subscriptionManager, address(user));
         sub = subscriptionManager.getSubscription(
             address(provider),
             address(user)
@@ -216,6 +219,9 @@ contract AgentPayTest {
         token.mint(address(userTwo), 60 ether);
         user.approveToken(IERC20(address(token)), address(router), 40 ether);
         userTwo.approveToken(IERC20(address(token)), address(router), 60 ether);
+
+        // Authorize test contract as a batcher
+        router.setBatcher(address(this), true);
 
         BatchPaymentRequest[] memory requests = new BatchPaymentRequest[](2);
         requests[0] = BatchPaymentRequest({

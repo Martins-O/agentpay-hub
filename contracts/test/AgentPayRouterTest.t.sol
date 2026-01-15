@@ -89,6 +89,9 @@ contract AgentPayRouterTest {
         _approveAndMint(user, 20 ether);
         _approveAndMint(secondUser, 40 ether);
 
+        // Authorize batchActor as a batcher
+        router.setBatcher(address(batchActor), true);
+
         BatchPaymentRequest[] memory reqs = new BatchPaymentRequest[](2);
         reqs[0] = BatchPaymentRequest({
             provider: address(provider),
