@@ -44,13 +44,11 @@ contract DeployScript is Script {
         console2.log("AgentPayRouter deployed at:", address(router));
 
         // 4. Deploy AgentBudgetManager
-        AgentBudgetManager budgetManager = new AgentBudgetManager(
-            address(router)
-        );
+        AgentBudgetManager budgetManager = new AgentBudgetManager();
         console2.log("AgentBudgetManager deployed at:", address(budgetManager));
 
         // 5. Deploy EscrowSettlement
-        EscrowSettlement escrow = new EscrowSettlement(address(router));
+        EscrowSettlement escrow = new EscrowSettlement();
         console2.log("EscrowSettlement deployed at:", address(escrow));
 
         // 6. Deploy SubscriptionManager
@@ -69,9 +67,9 @@ contract DeployScript is Script {
         router.setBudgetManager(address(budgetManager));
         console2.log("Router: BudgetManager set");
 
-        // Authorize Router in Budget Manager (should be done by constructor but checking logic)
-        // Check constructor of AgentBudgetManager: it sets router in constructor.
-        // But does it restrict callers? Yes, 'onlyAuthorizedRouter'.
+        // Authorize Router in Budget Manager
+        budgetManager.setAuthorizedRouter(address(router), true);
+        console2.log("BudgetManager: Router authorized");
 
         // Authorize Batcher in Router
         router.setBatcher(address(batcher), true);
