@@ -104,7 +104,8 @@ public class RouterEventIndexer {
         if (topics.size() < 4) {
             return;
         }
-        List<Type> decoded = FunctionReturnDecoder.decode(logEntry.getData(), PAYMENT_EXECUTED_EVENT.getNonIndexedParameters());
+        List<Type> decoded = FunctionReturnDecoder.decode(logEntry.getData(),
+                PAYMENT_EXECUTED_EVENT.getNonIndexedParameters());
         if (decoded.size() < 3) {
             return;
         }
@@ -114,7 +115,8 @@ public class RouterEventIndexer {
         BigInteger amount = ((Uint256) decoded.get(0)).getValue();
         Address token = (Address) decoded.get(1);
 
-        PaymentRecord record = repository.findByTxHashIgnoreCase(logEntry.getTransactionHash()).orElseGet(PaymentRecord::new);
+        PaymentRecord record = repository.findByTxHashIgnoreCase(logEntry.getTransactionHash())
+                .orElseGet(PaymentRecord::new);
         record.setProviderAddress(provider);
         record.setPayerAddress(payer);
         record.setResourceId(resourceId);

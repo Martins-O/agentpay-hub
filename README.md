@@ -279,11 +279,26 @@ This project demonstrates advanced programmatic settlement and workflows for AI 
 
 ---
 
+## Deployed Contracts (Cronos Testnet)
+
+| Contract | Address |
+|----------|---------|
+| **AgentPayRouter** | [`0xb0409d29a206D9F14bdf7311e66Bc8D0353E3b91`](https://explorer.cronos.org/testnet/address/0xb0409d29a206D9F14bdf7311e66Bc8D0353E3b91) |
+| **ProviderRegistry** | [`0x90BEac9E6Ee1EE12B5fd3aF55E35b0e7E9963b46`](https://explorer.cronos.org/testnet/address/0x90BEac9E6Ee1EE12B5fd3aF55E35b0e7E9963b46) |
+| **AgentBudgetManager** | [`0xc34B270B0A19760bDd9865214EBbcE4aBfA5CD8d`](https://explorer.cronos.org/testnet/address/0xc34B270B0A19760bDd9865214EBbcE4aBfA5CD8d) |
+| **SubscriptionManager** | [`0x13c33356f7b76dDEAA25F567ff87e53E5a2000a6`](https://explorer.cronos.org/testnet/address/0x13c33356f7b76dDEAA25F567ff87e53E5a2000a6) |
+| **EscrowSettlement** | [`0x08c9471961DDB5dAb0Fb408c78a6bB0f9d4216cE`](https://explorer.cronos.org/testnet/address/0x08c9471961DDB5dAb0Fb408c78a6bB0f9d4216cE) |
+| **SettlementBatcher** | [`0xDC9a53720B28Fb9dFb38ef934B0eD781a38a200A`](https://explorer.cronos.org/testnet/address/0xDC9a53720B28Fb9dFb38ef934B0eD781a38a200A) |
+| **Test Token (TCRO)** | [`0x6f395Af8fAa3ce8EC56dF71a36edDe31eb8EF50c`](https://explorer.cronos.org/testnet/address/0x6f395Af8fAa3ce8EC56dF71a36edDe31eb8EF50c) |
+
+**Network**: Cronos Testnet (Chain ID: 338)
+
+---
+
 ## Links
 
-- **Live Demo**: [Coming Soon]
+- **GitHub**: [github.com/Martins-O/agentpay-hub](https://github.com/Martins-O/agentpay-hub)
 - **Video Demo**: [Coming Soon]
-- **Contracts**: [Cronos Testnet Explorer]
 
 ---
 

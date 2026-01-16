@@ -14,7 +14,6 @@ import com.agentpayhub.service.SentimentService;
 import io.micrometer.core.annotation.Timed;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.Size;
-import java.math.BigInteger;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -83,7 +82,8 @@ public class DemoController {
     }
 
     @ExceptionHandler(RateLimitService.RateLimitExceededException.class)
-    public ResponseEntity<PaymentRequirementResponse> handleRateLimit(RateLimitService.RateLimitExceededException exception) {
+    public ResponseEntity<PaymentRequirementResponse> handleRateLimit(
+            RateLimitService.RateLimitExceededException exception) {
         PaymentRequirementResponse response = new PaymentRequirementResponse();
         response.setMessage("rate limit exceeded: " + exception.getMessage());
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(response);
