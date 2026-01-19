@@ -1,40 +1,100 @@
 'use client';
 
-import { useState } from 'react';
-import { useAccount, useReadContract, useWriteContract } from 'wagmi';
-import { AGENT_BUDGET_MANAGER_ADDRESS, AGENT_BUDGET_MANAGER_ABI, MOCK_TOKEN_ADDRESS } from '../../lib/contracts';
+import { useState, useEffect } from 'react';
+import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { parseEther, formatEther } from 'viem';
+
+const BUDGET_MANAGER_ADDRESS = '0xc34B270B0A19760bDd9865214EBbcE4aBfA5CD8d' as const;
+
+const BUDGET_MANAGER_ABI = [
+    {
+        type: 'function',
+        name: 'setBudget',
+        inputs: [
+            { name: 'limit', type: 'uint256' },
+            { name: 'windowSeconds', type: 'uint32' },
+            { name: 'enforceHard', type: 'bool' }
+        ],
+        outputs: [],
+        stateMutability: 'nonpayable'
+    },
+    {
+        type: 'function',
+        name: 'getBudgetStatus',
+        inputs: [
+            { name: 'agent', type: 'address' }
+        ],
+        outputs: [
+            {
+                name: 'budget',
+                type: 'tuple',
+                components: [
+                    { name: 'limit', type: 'uint256' },
+                    { name: 'spent', type: 'uint256' },
+                    { name: 'resetTimestamp', type: 'uint256' },
+                    { name: 'windowSeconds', type: 'uint32' },
+                    { name: 'enforceHard', type: 'bool' },
+                    { name: 'active', type: 'bool' }
+                ]
+            }
+        ],
+        stateMutability: 'view'
+    }
+] as const;
+
+interface Budget {
+    limit: bigint;
+    spent: bigint;
+    resetTimestamp: bigint;
+    windowSeconds: number;
+    enforceHard: boolean;
+    active: boolean;
+}
 
 export default function BudgetPage() {
     const { address } = useAccount();
     const [limit, setLimit] = useState('');
 
-    const { data: budget, isLoading: isBudgetLoading } = useReadContract({
-        address: AGENT_BUDGET_MANAGER_ADDRESS,
-        abi: AGENT_BUDGET_MANAGER_ABI,
-        functionName: 'getBudget',
-        args: [address || '0x0000000000000000000000000000000000000000', MOCK_TOKEN_ADDRESS],
+    const { data: budget, isLoading: isBudgetLoading, refetch } = useReadContract({
+        address: BUDGET_MANAGER_ADDRESS,
+        abi: BUDGET_MANAGER_ABI,
+        functionName: 'getBudgetStatus',
+        args: address ? [address] : undefined,
         query: {
             enabled: !!address,
         }
     });
 
-    const { writeContract, isPending } = useWriteContract();
+    const { writeContract, isPending, data: txHash } = useWriteContract();
+
+    const { isSuccess: txConfirmed } = useWaitForTransactionReceipt({
+        hash: txHash,
+    });
+
+    // Refetch budget after transaction confirms
+    useEffect(() => {
+        if (txConfirmed) {
+            refetch();
+            setLimit('');
+        }
+    }, [txConfirmed, refetch]);
 
     const handleSetBudget = () => {
         if (!limit) return;
         writeContract({
-            address: AGENT_BUDGET_MANAGER_ADDRESS,
-            abi: AGENT_BUDGET_MANAGER_ABI,
+            address: BUDGET_MANAGER_ADDRESS,
+            abi: BUDGET_MANAGER_ABI,
             functionName: 'setBudget',
-            args: [MOCK_TOKEN_ADDRESS, parseEther(limit), 86400, false], // Daily soft limit
+            args: [parseEther(limit), 86400, false], // Daily soft limit
         });
     };
+
+    const budgetData = budget as Budget | undefined;
 
     return (
         <div className="space-y-6">
             <h1 className="text-3xl font-bold tracking-tight">Budget Management</h1>
-            <p className="text-muted-foreground">Control your agent's spending limits.</p>
+            <p className="text-muted-foreground">Control your agent&apos;s spending limits.</p>
 
             <div className="grid gap-6 md:grid-cols-2">
                 {/* Current Budget Card */}
@@ -46,16 +106,16 @@ export default function BudgetPage() {
                         <div className="space-y-2">
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Limit:</span>
-                                <span className="font-mono">{budget ? formatEther(budget.limit) : '0'} Tokens</span>
+                                <span className="font-mono">{budgetData ? formatEther(budgetData.limit) : '0'} Tokens</span>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Spent:</span>
-                                <span className="font-mono">{budget ? formatEther(budget.spent) : '0'} Tokens</span>
+                                <span className="font-mono">{budgetData ? formatEther(budgetData.spent) : '0'} Tokens</span>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Remaining:</span>
                                 <span className="font-mono text-green-500">
-                                    {budget ? formatEther(budget.limit - budget.spent) : '0'} Tokens
+                                    {budgetData ? formatEther(budgetData.limit - budgetData.spent) : '0'} Tokens
                                 </span>
                             </div>
                         </div>

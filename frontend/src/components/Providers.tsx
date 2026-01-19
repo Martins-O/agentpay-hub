@@ -1,30 +1,20 @@
 'use client';
 
 import * as React from 'react';
-import {
-    RainbowKitProvider,
-    darkTheme,
-} from '@rainbow-me/rainbowkit';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { WagmiProvider } from 'wagmi';
-import { config } from '../lib/config';
+import dynamic from 'next/dynamic';
 
-const queryClient = new QueryClient();
+const WalletProviders = dynamic(
+    () => import('./WalletProviders').then((mod) => mod.WalletProviders),
+    {
+        ssr: false,
+        loading: () => (
+            <div className="min-h-screen bg-background flex items-center justify-center">
+                <div className="animate-pulse text-muted-foreground">Loading...</div>
+            </div>
+        ),
+    }
+);
 
 export function Providers({ children }: { children: React.ReactNode }) {
-    return (
-        <WagmiProvider config={config}>
-            <QueryClientProvider client={queryClient}>
-                <RainbowKitProvider
-                    theme={darkTheme({
-                        accentColor: '#3b82f6', // Premium Blue
-                        accentColorForeground: 'white',
-                        borderRadius: 'large',
-                    })}
-                >
-                    {children}
-                </RainbowKitProvider>
-            </QueryClientProvider>
-        </WagmiProvider>
-    );
+    return <WalletProviders>{children}</WalletProviders>;
 }

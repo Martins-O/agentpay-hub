@@ -1,7 +1,6 @@
 'use client';
 
 import { useAccount, useBalance } from 'wagmi';
-import { ConnectButton } from '@rainbow-me/rainbowkit';
 
 export default function Home() {
   const { address, isConnected } = useAccount();
@@ -18,16 +17,13 @@ export default function Home() {
             Manage your agentic payment flows, budgets, and subscriptions.
           </p>
         </div>
-        {!isConnected && (
-          <ConnectButton />
-        )}
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card title="Total Spent" value="$0.00" change="+0% from last month" />
         <Card title="Active Subscriptions" value="0" change="No active plans" />
         <Card title="Pending Settlements" value="0" change="Everything settled" />
-        <Card title="Wallet Balance" value={`${balance?.formatted || '0'} ${balance?.symbol || 'CRO'}`} change="Live" />
+        <Card title="Wallet Balance" value={`${balance?.formatted ? parseFloat(balance.formatted).toFixed(4) : '0'} ${balance?.symbol || 'CRO'}`} change="Live" />
       </div>
 
       <div className="rounded-xl border border-border bg-card text-card-foreground shadow">

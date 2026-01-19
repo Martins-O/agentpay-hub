@@ -1,8 +1,9 @@
-export const AGENT_PAY_ROUTER_ADDRESS = "0x0000000000000000000000000000000000000000";
-export const AGENT_BUDGET_MANAGER_ADDRESS = "0x0000000000000000000000000000000000000000";
-export const SUBSCRIPTION_MANAGER_ADDRESS = "0x0000000000000000000000000000000000000000";
-export const SETTLEMENT_BATCHER_ADDRESS = "0x0000000000000000000000000000000000000000";
-export const MOCK_TOKEN_ADDRESS = "0x0000000000000000000000000000000000000000";
+// Deployed on Cronos Testnet (Chain ID: 338)
+export const AGENT_PAY_ROUTER_ADDRESS = "0xb0409d29a206D9F14bdf7311e66Bc8D0353E3b91" as `0x${string}`;
+export const AGENT_BUDGET_MANAGER_ADDRESS = "0xc34B270B0A19760bDd9865214EBbcE4aBfA5CD8d" as `0x${string}`;
+export const SUBSCRIPTION_MANAGER_ADDRESS = "0x13c33356f7b76dDEAA25F567ff87e53E5a2000a6" as `0x${string}`;
+export const SETTLEMENT_BATCHER_ADDRESS = "0xDC9a53720B28Fb9dFb38ef934B0eD781a38a200A" as `0x${string}`;
+export const MOCK_TOKEN_ADDRESS = "0x6f395Af8fAa3ce8EC56dF71a36edDe31eb8EF50c" as `0x${string}`;
 
 export const AGENT_PAY_ROUTER_ABI = [
     {
@@ -24,7 +25,6 @@ export const AGENT_BUDGET_MANAGER_ABI = [
         "type": "function",
         "name": "setBudget",
         "inputs": [
-            { "name": "token", "type": "address", "internalType": "address" },
             { "name": "limit", "type": "uint256", "internalType": "uint256" },
             { "name": "windowSeconds", "type": "uint32", "internalType": "uint32" },
             { "name": "enforceHard", "type": "bool", "internalType": "bool" }
@@ -34,14 +34,13 @@ export const AGENT_BUDGET_MANAGER_ABI = [
     },
     {
         "type": "function",
-        "name": "getBudget",
+        "name": "getBudgetStatus",
         "inputs": [
-            { "name": "agent", "type": "address", "internalType": "address" },
-            { "name": "token", "type": "address", "internalType": "address" }
+            { "name": "agent", "type": "address", "internalType": "address" }
         ],
         "outputs": [
             {
-                "name": "",
+                "name": "budget",
                 "type": "tuple",
                 "internalType": "struct AgentBudgetManager.Budget",
                 "components": [

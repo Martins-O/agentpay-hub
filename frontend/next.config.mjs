@@ -24,6 +24,12 @@ const nextConfig = {
       ...(config.resolve.alias || {}),
       ethers: require.resolve("ethers")
     };
+    // Silence warnings for optional wallet connector dependencies
+    config.resolve.fallback = {
+      ...config.resolve.fallback,
+      '@react-native-async-storage/async-storage': false,
+      'pino-pretty': false,
+    };
     return config;
   }
 };
