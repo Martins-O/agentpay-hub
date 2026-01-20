@@ -18,11 +18,11 @@ case "$TARGET" in
     ( cd frontend && ./start.sh )
     ;;
   all)
-    echo "[start] starting backend..." && ( cd backend && ./start.sh ) &
-    backend_pid=$!
     echo "[start] starting frontend..." && ( cd frontend && ./start.sh ) &
     frontend_pid=$!
-    wait $backend_pid $frontend_pid
+    echo "[start] starting backend..." && ( cd backend && ./start.sh ) &
+    backend_pid=$!
+    wait $frontend_pid $backend_pid
     ;;
   *)
     echo "Usage: ./start.sh [contracts|backend|sdk|frontend|all]" >&2

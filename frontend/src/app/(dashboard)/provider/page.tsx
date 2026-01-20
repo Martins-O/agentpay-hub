@@ -3,7 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useAccount, useConnect, useDisconnect } from "wagmi";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import PaymentFeed from "../../components/PaymentFeed";
+import PaymentFeed from "../../../components/PaymentFeed";
 
 interface ProviderRecord {
   providerAddress: string;

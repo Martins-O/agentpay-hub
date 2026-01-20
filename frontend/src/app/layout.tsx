@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import './globals.css';
 import '@rainbow-me/rainbowkit/styles.css';
 import { Providers } from '../components/Providers';
-import { AppShell } from '../components/layout/AppShell';
 
 export const metadata: Metadata = {
   title: 'AgentPay Hub',
@@ -18,9 +17,7 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body>
         <Providers>
-          <AppShell>
-            {children}
-          </AppShell>
+          {children}
         </Providers>
       </body>
     </html>

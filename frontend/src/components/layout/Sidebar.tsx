@@ -12,7 +12,7 @@ import {
 import clsx from 'clsx';
 
 const navigation = [
-    { name: 'Dashboard', href: '/', icon: HomeIcon },
+    { name: 'Dashboard', href: '/dashboard', icon: HomeIcon },
     { name: 'Budgets', href: '/budget', icon: BanknotesIcon },
     { name: 'Escrow', href: '/escrow', icon: ScaleIcon },
     { name: 'Subscriptions', href: '/subscriptions', icon: CreditCardIcon },
@@ -24,15 +24,15 @@ export function Sidebar() {
 
     return (
         <div className="w-64 bg-card border-r border-border hidden md:flex flex-col">
-            <div className="h-16 flex items-center px-6 border-b border-border">
+            <Link href="/" className="h-16 flex items-center px-6 border-b border-border hover:bg-muted/50 transition-colors">
                 <span className="text-xl font-bold bg-gradient-to-r from-blue-500 to-purple-600 bg-clip-text text-transparent">
                     AgentPay Hub
                 </span>
-            </div>
+            </Link>
 
             <nav className="flex-1 px-4 py-6 space-y-1">
                 {navigation.map((item) => {
-                    const isActive = pathname === item.href;
+                    const isActive = pathname === item.href || (item.href === '/dashboard' && pathname === '/dashboard');
                     return (
                         <Link
                             key={item.name}

@@ -3,7 +3,7 @@
 import { useAccount, useConnect } from "wagmi";
 import { BrowserProvider } from "ethers";
 import { useMemo, useState } from "react";
-import { AgentPayClient, buildResourceId } from "../../../../sdk/src";
+import { AgentPayClient, buildResourceId } from "../../../../../sdk/src";
 import { useQuery } from "@tanstack/react-query";
 
 const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:8080";
